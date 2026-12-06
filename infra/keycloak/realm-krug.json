@@ -1,8 +1,8 @@
 {
-  "realm": "plans",
+  "realm": "krug",
   "enabled": true,
-  "displayName": "Планы",
-  "displayNameHtml": "<b>Планы</b>",
+  "displayName": "krug",
+  "displayNameHtml": "<b>krug</b>",
   "sslRequired": "external",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
@@ -34,8 +34,8 @@
   "defaultRoles": ["user"],
   "clients": [
     {
-      "clientId": "plans-web",
-      "name": "Plans web (BFF)",
+      "clientId": "krug-web",
+      "name": "krug web (BFF)",
       "description": "Authorization Code + PKCE client used by the FastAPI backend",
       "enabled": true,
       "publicClient": true,

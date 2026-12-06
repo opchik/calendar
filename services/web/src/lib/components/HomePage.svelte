@@ -90,7 +90,7 @@
       <div class="hero">
         <div>
           <div class="eyebrow">ВМЕСТЕ ЛУЧШЕ</div>
-          <h2>Планы объединяют.</h2>
+          <h2>krug объединяет.</h2>
           <p>Предложите близким что-нибудь интересное.</p>
         </div>
         <button class="btn" type="button" onclick={oncreate}>

@@ -18,6 +18,8 @@ export default defineConfig({
         assets: 'static',
         strict: false,
       }),
+      // Source assets live in public/, the adapter writes the built site to static/.
+      files: { assets: 'public' },
       paths: { relative: false },
       router: { resolution: 'client' },
       prerender: { entries: ['*'] },

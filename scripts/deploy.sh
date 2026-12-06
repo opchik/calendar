@@ -14,7 +14,7 @@ command -v python3 >/dev/null || { echo "python3 не установлен"; exi
 get() { python3 scripts/yaml_get.py "$1" .deploy.yml; }
 
 PREFIX="$(get imagePrefix 2>/dev/null || true)"
-PREFIX="${PREFIX:-plans}"
+PREFIX="${PREFIX:-krug}"
 SSH_HOST="$(get remoteDocker.sshHost)"
 PEM="$(get remoteDocker.pemPath || true)"
 REMOTE_DIR="$(get remoteDocker.composePath)"

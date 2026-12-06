@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     )
 
     environment: Literal["dev", "prod"] = "dev"
-    app_name: str = "Планы"
+    app_name: str = "krug"
 
     database_url: str = "postgresql+asyncpg://calendar:calendar@localhost:5432/calendar"
     db_pool_size: int = 5

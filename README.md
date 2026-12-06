@@ -1,4 +1,4 @@
-# Планы — социальный календарь
+# krug — социальный календарь
 
 Telegram Mini App и веб-приложение для совместных планов. События, круги,
 идеи, голосования за дату, задачи, комментарии и RSVP — в одном пространстве.
@@ -84,8 +84,9 @@ services/web/
   src/lib/components/          страницы и формы
   src/lib/stores/app.js        состояние и загрузка данных
   src/lib/api.js               REST-клиент (+ CSRF-заголовок)
+  public/                      логотип, favicon, Apple touch icon, manifest
   nginx.conf                   проксирование внутри compose
-infra/keycloak/realm-plans.json
+infra/keycloak/realm-krug.json
 infra/nginx/                   host-конфиги TLS
 scripts/deploy.sh              доставка стека на сервер
 ```
@@ -104,7 +105,11 @@ docker compose ps
 ```
 
 Приложение: <http://localhost:8080>. Keycloak: <http://localhost:8080/keycloak>.
-Realm `plans` импортируется автоматически при первом запуске.
+Realm `krug` импортируется автоматически при первом запуске.
+
+Если стенд развёрнут до переименования (`plans` / `plans-web`), импорт нового
+realm не сработает: создайте `krug` и клиент `krug-web` в админке Keycloak или
+пересоздайте стенд через `docker compose down -v` (удалит данные).
 
 Первый вход:
 
@@ -133,17 +138,17 @@ Dev-вход работает только при не-HTTPS `PUBLIC_URL` — в
 
 ## Keycloak
 
-Realm-файл: `infra/keycloak/realm-plans.json`.
+Realm-файл: `infra/keycloak/realm-krug.json`.
 
-- Realm: `plans`
-- Клиент: `plans-web`, public + PKCE (S256), Authorization Code Flow
+- Realm: `krug`
+- Клиент: `krug-web`, public + PKCE (S256), Authorization Code Flow
 - Redirect URI:
   - `http://localhost:8080/api/v1/auth/keycloak/callback`
   - `https://calendar.example.com/api/v1/auth/keycloak/callback`
 
 ### Свой домен
 
-1. В `realm-plans.json` замените `calendar.example.com` в `redirectUris`,
+1. В `realm-krug.json` замените `calendar.example.com` в `redirectUris`,
    `webOrigins`, `rootUrl`, `baseUrl` и `post.logout.redirect.uris`.
 2. В `.env` задайте `PUBLIC_URL=https://ваш-домен`.
 3. Пересоздайте realm (импорт выполняется только при первом старте):
@@ -154,7 +159,7 @@ Realm-файл: `infra/keycloak/realm-plans.json`.
    На работающем стенде измените Redirect URI в админке Keycloak вручную.
 
 `KC_HOSTNAME` берётся из `PUBLIC_URL`, `KC_HTTP_RELATIVE_PATH=/keycloak`,
-поэтому issuer имеет вид `https://домен/keycloak/realms/plans`.
+поэтому issuer имеет вид `https://домен/keycloak/realms/krug`.
 
 ### Почему API ходит в Keycloak по внутреннему адресу
 
@@ -227,7 +232,7 @@ PUBLIC_URL=http://localhost:8000
 | `BOT_MODE` | `polling` | `polling` или `webhook` |
 | `KEYCLOAK_ENABLED` | `false` | включить OIDC-вход |
 | `KEYCLOAK_ISSUER` | пусто | публичный issuer |
-| `KEYCLOAK_CLIENT_ID` | пусто | `plans-web` |
+| `KEYCLOAK_CLIENT_ID` | пусто | `krug-web` |
 | `DEV_BYPASS_AUTH` | `false` | вход без авторизации только для HTTP |
 | `SESSION_TTL_SEC` | 30 дней | срок cookie-сессии |
 | `RATE_LIMIT_RPM` | 180 | чтение, запросов/мин на IP |

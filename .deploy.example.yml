@@ -3,7 +3,7 @@
 # в composePath на сервере.
 
 # Префикс имён образов: <prefix>-api:local, <prefix>-worker:local, <prefix>-web:local.
-imagePrefix: plans
+imagePrefix: krug
 
 remoteDocker:
   sshHost: <server-user>@<server-ip>

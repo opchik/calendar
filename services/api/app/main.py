@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Plans API",
+    title="krug API",
     version="2.0.0",
     lifespan=lifespan,
     docs_url="/api/docs" if settings.environment == "dev" else None,

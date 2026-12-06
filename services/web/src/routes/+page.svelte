@@ -182,7 +182,7 @@
 
 {#if $loading}
   <div class="splash">
-    <div class="splash__logo">п</div>
+    <img class="splash__logo" src="/logo-mark.png" alt="" width="72" height="72" />
     <p>Собираем ваши планы…</p>
   </div>
 {:else if !user}
@@ -191,10 +191,10 @@
   <div class="shell">
     <aside class="sidebar">
       <div class="brand">
-        <div class="mark"><Icon name="calendar" /></div>
+        <span class="mark"><img src="/logo-mark.png" alt="" width="38" height="38" /></span>
         <div>
-          <b>планы.</b>
-          <small>Вместе лучше</small>
+          <b>krug.</b>
+          <small>социальный календарь</small>
         </div>
       </div>
 
@@ -239,7 +239,9 @@
     <main class="main">
       <header class="top">
         <div class="crumb">Моё пространство / {pages[page][0]}</div>
-        <div class="mobile-brand"><span class="mark"><Icon name="calendar" /></span>планы.</div>
+        <div class="mobile-brand">
+          <span class="mark"><img src="/logo-mark.png" alt="" width="30" height="30" /></span>krug.
+        </div>
         <div class="top-actions">
           <label class="search">
             <Icon name="search" />
@@ -422,6 +424,7 @@
 <style>
   .splash {
     min-height: 100vh;
+    min-height: 100dvh;
     display: grid;
     place-content: center;
     justify-items: center;
@@ -430,14 +433,13 @@
   }
 
   .splash__logo {
-    width: 64px;
-    height: 64px;
-    border-radius: 20px;
-    display: grid;
-    place-items: center;
-    background: var(--accent);
-    color: #fff;
-    font-size: 30px;
-    font-weight: 800;
+    width: 72px;
+    height: 72px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: #fff;
+    object-fit: contain;
+    box-shadow: var(--shadow);
   }
 </style>

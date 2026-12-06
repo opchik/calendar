@@ -20,12 +20,17 @@
 
 <div class="login-screen">
   <div class="login-screen__art">
-    <span>🗓️</span>
-    <span>💬</span>
-    <span>✨</span>
+    <img
+      class="login-screen__logo"
+      src="/logo.png"
+      alt="krug"
+      width="512"
+      height="512"
+      decoding="async"
+    />
   </div>
 
-  <h1>Планы, которые не теряются</h1>
+  <h1>krug — планы, которые не теряются</h1>
   <p>
     Создавайте события, зовите друзей одной ссылкой, собирайте ответы
     «Иду / Думаю / Не смогу» и обсуждайте детали прямо в карточке.

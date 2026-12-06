@@ -58,7 +58,7 @@ services:
     build:
       context: .
       dockerfile: services/api/Dockerfile
-    image: ${IMAGE_PREFIX:-plans}-api:local
+    image: ${IMAGE_PREFIX:-krug}-api:local
     restart: unless-stopped
     init: true
     stop_grace_period: 20s
@@ -73,12 +73,12 @@ services:
       UPLOAD_DIR: /data/uploads
       TRUST_PROXY: "true"
       KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-true}
-      KEYCLOAK_ISSUER: ${PUBLIC_URL:-http://localhost:8080}/keycloak/realms/${KEYCLOAK_REALM:-plans}
-      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-plans-web}
+      KEYCLOAK_ISSUER: ${PUBLIC_URL:-http://localhost:8080}/keycloak/realms/${KEYCLOAK_REALM:-krug}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-krug-web}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
-      KEYCLOAK_AUTHORIZATION_ENDPOINT: ${PUBLIC_URL:-http://localhost:8080}/keycloak/realms/${KEYCLOAK_REALM:-plans}/protocol/openid-connect/auth
-      KEYCLOAK_TOKEN_ENDPOINT: http://keycloak:8080/keycloak/realms/${KEYCLOAK_REALM:-plans}/protocol/openid-connect/token
-      KEYCLOAK_JWKS_URI: http://keycloak:8080/keycloak/realms/${KEYCLOAK_REALM:-plans}/protocol/openid-connect/certs
+      KEYCLOAK_AUTHORIZATION_ENDPOINT: ${PUBLIC_URL:-http://localhost:8080}/keycloak/realms/${KEYCLOAK_REALM:-krug}/protocol/openid-connect/auth
+      KEYCLOAK_TOKEN_ENDPOINT: http://keycloak:8080/keycloak/realms/${KEYCLOAK_REALM:-krug}/protocol/openid-connect/token
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/keycloak/realms/${KEYCLOAK_REALM:-krug}/protocol/openid-connect/certs
     depends_on:
       db:
         condition: service_healthy
@@ -93,7 +93,7 @@ services:
     build:
       context: .
       dockerfile: services/worker/Dockerfile
-    image: ${IMAGE_PREFIX:-plans}-worker:local
+    image: ${IMAGE_PREFIX:-krug}-worker:local
     restart: unless-stopped
     init: true
     stop_grace_period: 20s
@@ -121,7 +121,7 @@ services:
     build:
       context: .
       dockerfile: services/web/Dockerfile
-    image: ${IMAGE_PREFIX:-plans}-web:local
+    image: ${IMAGE_PREFIX:-krug}-web:local
     restart: unless-stopped
     depends_on:
       api:
