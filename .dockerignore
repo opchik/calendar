@@ -1,18 +1,22 @@
 .git
 .gitignore
 .env
+.env.*
+!.env.example
 data
-node_modules
-.svelte-kit
+**/node_modules
+**/.svelte-kit
+**/static
 npm-debug.log*
 README.md
+docs
 .deploy.example.yml
 .deploy.yml
 
 # Python
-__pycache__
+**/__pycache__
 *.py[cod]
-.venv
-.pytest_cache
-.mypy_cache
-.ruff_cache
+**/.venv
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache

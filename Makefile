@@ -1,42 +1,46 @@
-VENV := backend/.venv
+VENV ?= .venv
 PYTHON := $(VENV)/bin/python
+PIP := $(VENV)/bin/pip
 
-.PHONY: install db migrate backend frontend build up down logs check clean
+.PHONY: install migrate api worker web build up down logs ps check clean
 
 install:
 	python3 -m venv $(VENV)
-	$(VENV)/bin/pip install --upgrade pip
-	$(VENV)/bin/pip install -r backend/requirements.txt
-	npm ci
-
-db:
-	docker compose up -d db
+	$(PIP) install --upgrade pip
+	$(PIP) install -r services/api/requirements.txt -r services/worker/requirements.txt -e packages/calendar_core
+	cd services/web && npm ci
 
 migrate:
-	cd backend && .venv/bin/alembic upgrade head
+	cd services/api && ../../$(PYTHON) -m alembic upgrade head
 
-backend:
-	cd backend && .venv/bin/uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+api:
+	cd services/api && ../../$(PYTHON) -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
-frontend:
-	npm run dev
+worker:
+	cd services/worker && ../../$(PYTHON) -m worker.main
+
+web:
+	cd services/web && npm run dev
 
 build:
-	npm run build
+	cd services/web && npm run build
 
-up: build
+up:
 	docker compose up -d --build
 
 down:
 	docker compose down
 
 logs:
-	docker compose logs -f calendar
+	docker compose logs -f --tail=100
+
+ps:
+	docker compose ps
 
 check:
-	$(PYTHON) -m compileall -q backend
-	npm run build
+	$(PYTHON) -m compileall -q packages services/api/app services/worker/worker
+	cd services/web && npm run build
 	docker compose config >/dev/null
 
 clean:
-	rm -rf static .svelte-kit backend/.venv
+	rm -rf services/web/static services/web/.svelte-kit $(VENV)

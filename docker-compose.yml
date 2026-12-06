@@ -9,17 +9,56 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+      - "${BIND_ADDR:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-calendar} -d ${POSTGRES_DB:-calendar}"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 12
 
-  calendar:
-    build: .
-    image: tma-calendar:local
-    container_name: tma-calendar
+  keycloak-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${KEYCLOAK_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
+      POSTGRES_DB: ${KEYCLOAK_DB_NAME:-keycloak}
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KEYCLOAK_DB_USER:-keycloak} -d ${KEYCLOAK_DB_NAME:-keycloak}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    restart: unless-stopped
+    command: ["start", "--import-realm", "--http-enabled=true"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME:-keycloak}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak}
+      KC_HOSTNAME: ${PUBLIC_URL:-http://localhost:8080}
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /keycloak
+      KC_PROXY_HEADERS: xforwarded
+      KC_CACHE: local
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    image: ${IMAGE_PREFIX:-plans}-api:local
     restart: unless-stopped
     init: true
     stop_grace_period: 20s
@@ -28,17 +67,73 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-calendar}:${POSTGRES_PASSWORD:-calendar}@db:5432/${POSTGRES_DB:-calendar}
+      ENVIRONMENT: ${ENVIRONMENT:-dev}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       PORT: 8000
-      STATIC_DIR: /app/static
       UPLOAD_DIR: /data/uploads
+      TRUST_PROXY: "true"
+      KEYCLOAK_ENABLED: ${KEYCLOAK_ENABLED:-true}
+      KEYCLOAK_ISSUER: ${PUBLIC_URL:-http://localhost:8080}/keycloak/realms/${KEYCLOAK_REALM:-plans}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-plans-web}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      KEYCLOAK_AUTHORIZATION_ENDPOINT: ${PUBLIC_URL:-http://localhost:8080}/keycloak/realms/${KEYCLOAK_REALM:-plans}/protocol/openid-connect/auth
+      KEYCLOAK_TOKEN_ENDPOINT: http://keycloak:8080/keycloak/realms/${KEYCLOAK_REALM:-plans}/protocol/openid-connect/token
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/keycloak/realms/${KEYCLOAK_REALM:-plans}/protocol/openid-connect/certs
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "${BIND_ADDR:-127.0.0.1}:${APP_PORT:-8000}:8000"
+      keycloak:
+        condition: service_started
     volumes:
-      - calendar-data:/data
+      - uploads-data:/data
+    expose:
+      - "8000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: services/worker/Dockerfile
+    image: ${IMAGE_PREFIX:-plans}-worker:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-calendar}:${POSTGRES_PASSWORD:-calendar}@db:5432/${POSTGRES_DB:-calendar}
+      ENVIRONMENT: ${ENVIRONMENT:-dev}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      WORKER_PORT: 8081
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=2)"]
+      interval: 30s
+      timeout: 3s
+      start_period: 15s
+      retries: 3
+    expose:
+      - "8081"
+
+  web:
+    build:
+      context: .
+      dockerfile: services/web/Dockerfile
+    image: ${IMAGE_PREFIX:-plans}-web:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${APP_PORT:-8080}:80"
 
 volumes:
   postgres-data:
-  calendar-data:
+  keycloak-db-data:
+  uploads-data:

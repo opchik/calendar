@@ -3,6 +3,8 @@ node_modules/
 static/
 data/
 .env
+.env.*
+!.env.example
 .deploy.yml
 *.log
 
