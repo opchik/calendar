@@ -4,7 +4,6 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -30,9 +29,6 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    telegram_id: Mapped[int | None] = mapped_column(
-        BigInteger, unique=True, index=True, nullable=True
-    )
     keycloak_sub: Mapped[str | None] = mapped_column(
         String(255), unique=True, index=True, nullable=True
     )
@@ -272,23 +268,6 @@ class IdeaLike(Base):
 
     idea: Mapped[Idea] = relationship(back_populates="likes")
     user: Mapped[User] = relationship()
-
-
-class ReminderLog(Base):
-    __tablename__ = "reminder_logs"
-    __table_args__ = (
-        UniqueConstraint("event_id", "user_id", "kind", name="uq_reminder_log"),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    event_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("events.id", ondelete="CASCADE"), index=True
-    )
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
-    kind: Mapped[str] = mapped_column(String(8))
-    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Session(Base):

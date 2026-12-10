@@ -90,7 +90,7 @@
   <div class="settingsrow">
     <div>
       <b>Напоминания</b>
-      <div class="sub">Сообщение в Telegram перед событием</div>
+      <div class="sub">Уведомление перед событием</div>
     </div>
     <button
       class="switch"

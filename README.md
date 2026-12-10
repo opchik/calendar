@@ -1,9 +1,8 @@
 # krug — социальный календарь
 
-Telegram Mini App и веб-приложение для совместных планов. События, круги,
-идеи, голосования за дату, задачи, комментарии и RSVP — в одном пространстве.
-Вход через Telegram `initData` или Keycloak (OIDC), напоминания приходят в
-Telegram за 24 и 2 часа.
+Веб-приложение для совместных планов. События, круги, идеи, голосования
+за дату, задачи, комментарии и RSVP — в одном пространстве. Вход через
+Keycloak (OIDC) или dev-режим без авторизации.
 
 Реализация соответствует макету [`docs/plans-2.0.html`](docs/plans-2.0.html).
 
@@ -19,14 +18,13 @@ Telegram за 24 и 2 часа.
 - **Событие** — описание, место/ссылка, участники, комментарии, чек-лист,
   голосование за дату, смена статуса и приватность.
 - **Настройки** — имя, часовой пояс, тёмная тема, напоминания, выход.
-- **Бот** — `/start`, deep link `?startapp=event_<uuid>`, напоминания.
 
 ---
 
 ## Архитектура
 
 ```
-Браузер / Telegram
+Браузер
         │ HTTPS
         ▼
    Host nginx  (infra/nginx, TLS)
@@ -36,16 +34,13 @@ Telegram за 24 и 2 часа.
         ├── /                → собранный SPA
         ├── /api/            → api:8000
         ├── /uploads/        → api:8000 (том с файлами)
-        ├── /keycloak/       → keycloak:8080
-        └── /telegram/       → worker:8081 (webhook)
+        └── /keycloak/       → keycloak:8080
                                   │
-                     ┌────────────┴────────────┐
-                     ▼                         ▼
-              api (FastAPI)             worker (aiogram)
-                     │                         │
-                     └──────────┬──────────────┘
-                                ▼
-                         db (PostgreSQL)
+                                  ▼
+                            api (FastAPI)
+                                  │
+                                  ▼
+                             db (PostgreSQL)
 
 keycloak ── keycloak-db (PostgreSQL)
 ```
@@ -56,7 +51,6 @@ keycloak ── keycloak-db (PostgreSQL)
 |---|---|---|
 | `calendar_core` | `packages/calendar_core` | настройки, async engine, ORM-модели |
 | `api` | `services/api` | REST API, OIDC callback, загрузка файлов, миграции |
-| `worker` | `services/worker` | Telegram-бот, напоминания, webhook/health |
 | `web` | `services/web` | SvelteKit SPA + nginx-прокси |
 | `keycloak` | `infra/keycloak` | OIDC-провайдер, импорт realm |
 
@@ -76,9 +70,6 @@ services/api/
                                ideas, inbox, uploads, system
   app/services/                бизнес-логика
   alembic/                     миграции
-services/worker/
-  worker/bot.py                aiogram, /start, HTTP health/webhook
-  worker/reminders.py          напоминания 24ч / 2ч
 services/web/
   src/routes/+page.svelte      shell: навигация, модалки, поиск
   src/lib/components/          страницы и формы
@@ -99,7 +90,7 @@ scripts/deploy.sh              доставка стека на сервер
 
 ```bash
 cp .env.example .env
-# отредактируйте .env: пароли, PUBLIC_URL, при необходимости BOT_TOKEN
+# отредактируйте .env: пароли и PUBLIC_URL
 docker compose up -d --build
 docker compose ps
 ```
@@ -171,27 +162,6 @@ Realm-файл: `infra/keycloak/realm-krug.json`.
 
 ---
 
-## Telegram-бот
-
-```dotenv
-BOT_TOKEN=123:ABC
-BOT_USERNAME=my_calendar_bot
-APP_SHORT_NAME=calendar
-BOT_MODE=polling
-DEV_BYPASS_AUTH=false
-PUBLIC_URL=https://calendar.example.com
-```
-
-- `polling` — по умолчанию, подходит для одного сервера.
-- `webhook` — воркер поднимает `/telegram/webhook`, а `web` проксирует
-  `/telegram/` на `worker:8081`. Telegram требует HTTPS.
-- Пустой `BOT_TOKEN` отключает бота и напоминания, но health-сервер воркера
-  продолжает работать.
-
-Deep links: `https://t.me/<bot>/<app>?startapp=event_<uuid>`.
-
----
-
 ## Локальная разработка без Docker
 
 Нужны Python 3.12+, Node.js 22.12+ и PostgreSQL 16 (или `docker compose up -d db`).
@@ -202,7 +172,6 @@ cp .env.example .env
 make migrate          # схема БД
 make api              # http://localhost:8000
 make web              # http://localhost:5173, /api проксируется на :8000
-make worker           # бот и напоминания (нужен BOT_TOKEN)
 ```
 
 Для локального API без Keycloak:
@@ -227,9 +196,7 @@ PUBLIC_URL=http://localhost:8000
 |---|---|---|
 | `ENVIRONMENT` | `dev` | `prod` отключает `/api/docs` |
 | `PUBLIC_URL` | `http://localhost:8080` | внешний адрес, issuer, cookies |
-| `DATABASE_URL` | localhost | подключение API/воркера |
-| `BOT_TOKEN` | пусто | Telegram-бот и напоминания |
-| `BOT_MODE` | `polling` | `polling` или `webhook` |
+| `DATABASE_URL` | localhost | подключение API |
 | `KEYCLOAK_ENABLED` | `false` | включить OIDC-вход |
 | `KEYCLOAK_ISSUER` | пусто | публичный issuer |
 | `KEYCLOAK_CLIENT_ID` | пусто | `krug-web` |
@@ -242,7 +209,6 @@ PUBLIC_URL=http://localhost:8000
 | `CSRF_PROTECTION` | `true` | Origin + `X-Requested-With` |
 | `TRUST_PROXY` | `false` | доверять `X-Forwarded-For` (в compose `true`) |
 | `MAX_COVER_MB` | 5 | размер обложки |
-| `REMINDER_INTERVAL_SEC` | 60 | период проверки напоминаний |
 
 Полный шаблон — [`.env.example`](.env.example).
 
@@ -262,7 +228,7 @@ cd services/api && alembic revision --autogenerate -m "change"
 
 Ключевые таблицы: `users`, `sessions`, `circles`, `events`,
 `event_participants`, `event_date_options`, `date_votes`, `tasks`,
-`comments`, `ideas`, `idea_likes`, `reminder_logs`.
+`comments`, `ideas`, `idea_likes`.
 
 ---
 
@@ -277,7 +243,6 @@ cd services/api && alembic revision --autogenerate -m "change"
   и допустимый `Origin`.
 - **Сессии** — случайный токен, в БД только SHA-256, HttpOnly + SameSite,
   `Secure` при HTTPS.
-- **Telegram** — HMAC-проверка `initData` и срока жизни.
 - **Keycloak** — PKCE, проверка подписи `id_token` по JWKS, issuer, audience.
 - **Заголовки** — `nosniff`, `Referrer-Policy`, `Permissions-Policy`,
   `Cache-Control: no-store` для API.
@@ -292,59 +257,89 @@ cd services/api && alembic revision --autogenerate -m "change"
 
 ## Продакшен
 
+Стек слушает `127.0.0.1:${APP_PORT:-8080}` (контейнер `web`, `nginx` работает
+от непривилегированного пользователя на порту 8080). TLS и домен обслуживает
+**системный nginx** сервера, который проксирует запросы на этот порт
+(несколько сайтов на одном nginx — нормально). Домен в коде не прописан: он
+задаётся через `PUBLIC_URL` и конфиг системного nginx.
+
 1. Сервер с Docker и Docker Compose v2, домен, DNS A-запись.
-2. Разверните код в каталог, создайте `.env`:
+2. Разверните каталог и создайте `.env` (не коммитится). Минимально:
    ```dotenv
-   ENVIRONMENT=prod
-   PUBLIC_URL=https://calendar.example.com
+   ENVIRONMENT=prod                 # скрывает /docs, включает проверки
+   PUBLIC_URL=https://<домен>       # обязательно https
    DEV_BYPASS_AUTH=false
    KEYCLOAK_ENABLED=true
+   TRUST_PROXY=true
    POSTGRES_PASSWORD=<сильный пароль>
    KEYCLOAK_DB_PASSWORD=<сильный пароль>
    KEYCLOAK_ADMIN_PASSWORD=<сильный пароль>
-   BOT_TOKEN=<токен>
-   BOT_USERNAME=<бот>
-   APP_SHORT_NAME=<короткое имя>
-   TRUST_PROXY=true
+
+   # Сброс пароля по e-mail (Keycloak). Без него «Забыли пароль» не отправит письмо.
+   KC_SMTP_HOST=smtp.example.com
+   KC_SMTP_PORT=587
+   KC_SMTP_FROM=noreply@example.com
+   KC_SMTP_FROM_DISPLAY_NAME=Круг
+   KC_SMTP_AUTH=true
+   KC_SMTP_USER=<логин>
+   KC_SMTP_PASSWORD=<пароль>
+   KC_SMTP_STARTTLS=true            # для 465: STARTTLS=false, SSL=true
+   KC_SMTP_SSL=false
+   KC_VERIFY_EMAIL=false            # true — требовать подтверждение почты
    ```
+   В `prod` сервис не стартует, если `PUBLIC_URL` не `https://…` или включён
+   `DEV_BYPASS_AUTH`.
 3. Запустите стек:
    ```bash
    docker compose up -d --build
    ```
-4. Настройте host nginx и TLS:
-   ```bash
-   sudo mkdir -p /var/www/certbot
-   sudo certbot certonly --webroot -w /var/www/certbot -d calendar.example.com
-   sudo cp infra/nginx/calendar.conf /etc/nginx/sites-available/calendar
-   sudo ln -sf /etc/nginx/sites-available/calendar /etc/nginx/sites-enabled/calendar
-   sudo nginx -t && sudo systemctl reload nginx
-   ```
-   `infra/nginx/calendar-http.conf` — временный конфиг для первого выпуска
-   сертификата.
+4. Проксируйте системным nginx на `http://127.0.0.1:8080`. Пример vhost —
+   `infra/nginx/calendar.conf` (замените домен и пути к сертификатам; если у
+   вас уже настроен мультисайтовый nginx, добавьте только `location /`).
 5. Проверка:
    ```bash
-   curl -fsS https://calendar.example.com/healthz
-   curl -fsS https://calendar.example.com/api/v1/config
+   ./scripts/healthcheck.sh https://<домен>
+   python3 scripts/smoke_test.py https://<домен>
    docker compose ps
    ```
 
-### Обновление и бэкапы
+### Деплой
+
+`scripts/deploy.sh` (параметры — `.deploy.yml`, пример
+`.deploy.example.yml`) собирает образы локально, отправляет их по SSH,
+**синхронизирует `infra/` и `docker-compose.yml`**, перезапускает compose,
+применяет к работающему Keycloak настройки realm (тема, регистрация, SMTP из
+`.env`) через `kcadm` и проверяет `/healthz`. `.env` на сервере скрипт не
+трогает — держите секреты там.
+
+Realm-импорт (`--import-realm`) выполняется только на пустой БД, поэтому
+изменения realm на живом стенде доезжают именно шагом `kcadm` в деплое.
+
+### Бэкапы
 
 ```bash
-git pull
-docker compose up -d --build       # миграции применятся при старте api
-
-# бэкап БД
-docker compose exec db pg_dump -U calendar calendar > backup-$(date +%F).sql
-# восстановление
-cat backup.sql | docker compose exec -T db psql -U calendar calendar
+./scripts/backup.sh          # db-*.sql.gz + uploads-*.tar.gz в ./backups
 ```
 
-Том `uploads-data` хранит обложки — включите его в бэкап сервера.
+Скрипт читает `.env`, делает `pg_dump` и архив тома `uploads-data`, удаляет
+файлы старше `BACKUP_RETENTION_DAYS` (по умолчанию 14). Добавьте в cron:
+```cron
+15 3 * * * cd /opt/calendar && ./scripts/backup.sh >> backups/backup.log 2>&1
+```
+Восстановление БД:
+```bash
+gunzip -c backups/db-<stamp>.sql.gz | docker compose exec -T db psql -U calendar calendar
+```
 
-`scripts/deploy.sh` собирает образы локально, отправляет их по SSH и
-перезапускает compose на сервере (параметры — `.deploy.yml`, пример
-`.deploy.example.yml`).
+### Мониторинг и эксплуатация
+
+- `scripts/healthcheck.sh <url>` проверяет `/healthz`, `/api/v1/config` и OIDC
+  discovery; годится для cron/uptime-проверок (ненулевой код при сбое).
+- Логи Docker ограничены (json-file, 10 МБ × 3) — диск не разрастётся.
+- Для нескольких реплик API in-memory rate limit и `KC_CACHE=local` нужно
+  заменить общими (Redis / кластерный кэш).
+- Файлы обложек (`/uploads/`) раздаются без авторизации по неугадываемым
+  UUID-именам: не кладите туда приватные данные.
 
 ---
 
@@ -355,7 +350,6 @@ cat backup.sql | docker compose exec -T db psql -U calendar calendar
 | Метод | Путь | Назначение |
 |---|---|---|
 | `GET` | `/config` | публичная конфигурация |
-| `POST` | `/auth/telegram` | вход по `initData` |
 | `GET` | `/auth/keycloak/login` | редирект в Keycloak |
 | `GET` | `/auth/keycloak/callback` | обмен кода, сессия |
 | `POST` | `/auth/logout` | выход |

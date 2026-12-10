@@ -6,9 +6,20 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
     PORT=8000 \
-    UPLOAD_DIR=/data/uploads
+    UPLOAD_DIR=/data/uploads \
+    PIP_CERT=/etc/ssl/certs/ca-certificates.crt \
+    REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
 
 WORKDIR /app
+
+# Trust a corporate/self-signed CA when provided as a build secret
+# (see docker-compose.override.yml). Ignored on machines without it.
+RUN --mount=type=secret,id=ca_cert,required=false \
+    if [ -s /run/secrets/ca_cert ]; then \
+      mkdir -p /usr/local/share/ca-certificates && \
+      cp /run/secrets/ca_cert /usr/local/share/ca-certificates/corporate-ca.crt && \
+      update-ca-certificates; \
+    fi
 
 # Shared package first so dependency installation is cached independently
 # from the API source.

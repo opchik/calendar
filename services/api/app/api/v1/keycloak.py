@@ -133,7 +133,7 @@ async def keycloak_callback(
         max_age=settings.session_ttl_sec,
         httponly=True,
         secure=secure,
-        samesite="none" if secure else "lax",
+        samesite="lax",
         path="/",
     )
     for name in (STATE_COOKIE, VERIFIER_COOKIE, NEXT_COOKIE):

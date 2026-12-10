@@ -1,13 +1,10 @@
 import { writable } from 'svelte/store';
 import { api } from '#lib/api.js';
-import { getStartParam } from '#lib/telegram.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const appConfig = writable({
   dev: false,
-  botUsername: null,
-  appShortName: null,
   publicUrl: '',
   keycloakEnabled: false,
 });
@@ -67,7 +64,7 @@ export async function refreshAll() {
   await Promise.all([refreshCircles(), refreshEvents(), refreshIdeas(), refreshInbox()]);
 }
 
-export async function bootstrap(telegram) {
+export async function bootstrap() {
   if (booted) return;
   booted = true;
   loading.set(true);
@@ -85,28 +82,11 @@ export async function bootstrap(telegram) {
       }
     }
 
-    if (telegram?.initData) {
-      try {
-        await api.loginTelegram(telegram.initData);
-      } catch (error) {
-        if (error.status !== 401) throw error;
-      }
-    }
-
     try {
       const profile = await api.me();
       me.set(profile);
       applyTheme(profile.theme);
       await refreshAll();
-
-      const startParam = getStartParam();
-      if (startParam?.startsWith('event_')) {
-        try {
-          await openEvent(startParam.slice('event_'.length));
-        } catch {
-          showToast('Событие не найдено или недоступно');
-        }
-      }
     } catch (error) {
       if (error.status === 401) {
         me.set(null);

@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
  * SvelteKit 3: конфигурация передаётся в Vite-плагин (svelte.config.js больше не нужен).
  *
  * Сборка — в чистую статику (static/): приложение одноэкранное и работает
- * в браузере Telegram, поэтому готовые файлы раздаёт nginx из образа web.
+ * в браузере, поэтому готовые файлы раздаёт nginx из образа web.
  * prerender нужен, чтобы в index.html попал стартовый HTML и загрузился клиент;
  * router.resolution: 'client' — SvelteKit не ходит на сервер за маршрутами.
  */

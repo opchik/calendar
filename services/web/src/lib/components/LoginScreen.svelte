@@ -1,14 +1,6 @@
 <script>
   let { config = {} } = $props();
 
-  const telegramLink = $derived(
-    config.botUsername && config.appShortName
-      ? `https://t.me/${config.botUsername}/${config.appShortName}`
-      : config.botUsername
-        ? `https://t.me/${config.botUsername}`
-        : null,
-  );
-
   function keycloakLoginUrl() {
     const next =
       typeof window !== 'undefined'
@@ -43,14 +35,8 @@
       </a>
     {/if}
 
-    {#if telegramLink}
-      <a class="button button--wide" href={telegramLink}>
-        Открыть в Telegram
-      </a>
-    {/if}
-
-    {#if !config.keycloakEnabled && !telegramLink}
-      <p class="muted">Вход не настроен: включите вход по email или откройте приложение через Telegram-бота.</p>
+    {#if !config.keycloakEnabled}
+      <p class="muted">Вход не настроен: включите вход по email.</p>
     {/if}
   </div>
 

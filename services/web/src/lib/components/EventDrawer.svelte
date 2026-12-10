@@ -3,7 +3,7 @@
   import Modal from '#lib/components/Modal.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import { api } from '#lib/api.js';
-  import { shareLink } from '#lib/telegram.js';
+  import { shareLink } from '#lib/share.js';
   import {
     addTask,
     finalizePoll,

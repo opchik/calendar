@@ -5,8 +5,16 @@ data/
 .env
 .env.*
 !.env.example
+docker-compose.override.yml
+.certs/
 .deploy.yml
 *.log
+*.sqlite
+*.sqlite3
+.DS_Store
+
+# Legacy layout leftovers
+backend/
 
 # Python
 __pycache__/

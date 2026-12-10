@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-import hashlib
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -21,7 +20,7 @@ def _split_csv(value: str | list[str] | None) -> list[str]:
 
 
 class Settings(BaseSettings):
-    """Configuration shared by the API and worker services.
+    """Configuration shared by the API service.
 
     Every value can be supplied through environment variables. A ``.env`` file in
     the repository root (or the current directory) is used for local development.
@@ -42,12 +41,7 @@ class Settings(BaseSettings):
     db_max_overflow: int = 10
     db_pool_recycle: int = 1800
 
-    bot_token: str = ""
-    bot_mode: Literal["polling", "webhook"] = "polling"
-    bot_username: str | None = None
-    app_short_name: str | None = None
     public_url: str = "http://localhost:8080"
-    webhook_secret: str = ""
 
     keycloak_enabled: bool = False
     keycloak_issuer: str = ""
@@ -61,12 +55,9 @@ class Settings(BaseSettings):
 
     dev_bypass_auth: bool = False
     session_ttl_sec: int = 30 * 24 * 60 * 60
-    init_data_max_age_sec: int = 24 * 60 * 60
-    reminder_interval_sec: int = 60
 
     host: str = "0.0.0.0"
     port: int = 8000
-    worker_port: int = 8081
 
     upload_dir: Path = REPO_ROOT / "data" / "uploads"
     max_cover_mb: int = 5
@@ -87,6 +78,18 @@ class Settings(BaseSettings):
     def _strip_trailing_slash(cls, value: str) -> str:
         return value.rstrip("/")
 
+    @model_validator(mode="after")
+    def _validate_production(self) -> "Settings":
+        if self.environment == "prod":
+            if not self.public_url.startswith("https://"):
+                raise ValueError(
+                    "В проде PUBLIC_URL должен начинаться с https:// "
+                    "(иначе cookie без Secure и неверные ссылки)"
+                )
+            if self.dev_bypass_auth:
+                raise ValueError("В проде DEV_BYPASS_AUTH должен быть false")
+        return self
+
     @property
     def upload_dir_path(self) -> Path:
         return self.upload_dir.resolve()
@@ -103,14 +106,6 @@ class Settings(BaseSettings):
     def is_dev_mode(self) -> bool:
         """Local auth bypass, never active for an HTTPS public URL."""
         return self.dev_bypass_auth and not self.public_url.startswith("https://")
-
-    @property
-    def effective_webhook_secret(self) -> str:
-        if self.webhook_secret:
-            return self.webhook_secret
-        if self.bot_token:
-            return hashlib.sha256(self.bot_token.encode()).hexdigest()[:32]
-        return "dev-webhook-secret"
 
     @property
     def app_url(self) -> str:
@@ -142,12 +137,7 @@ class Settings(BaseSettings):
         return sorted(origins)
 
     def share_url(self, event_id: str) -> str:
-        if self.bot_username and self.app_short_name:
-            return (
-                f"https://t.me/{self.bot_username}/{self.app_short_name}"
-                f"?startapp=event_{event_id}"
-            )
-        return f"{self.app_url}?startapp=event_{event_id}"
+        return self.app_url
 
 
 @lru_cache

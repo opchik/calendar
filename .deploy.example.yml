@@ -2,7 +2,7 @@
 # Образы собираются локально и передаются по SSH; docker-compose.yml уже лежит
 # в composePath на сервере.
 
-# Префикс имён образов: <prefix>-api:local, <prefix>-worker:local, <prefix>-web:local.
+# Префикс имён образов: <prefix>-api:local, <prefix>-web:local.
 imagePrefix: krug
 
 remoteDocker:

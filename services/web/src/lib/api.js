@@ -68,8 +68,6 @@ const query = (params) => {
 export const api = {
   config: () => request('/config'),
 
-  loginTelegram: (initData) =>
-    request('/auth/telegram', { method: 'POST', body: { initData } }),
   logout: () => request('/auth/logout', { method: 'POST' }),
   me: () => request('/me'),
   updateMe: (payload) => request('/me', { method: 'PATCH', body: payload }),

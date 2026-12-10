@@ -20,14 +20,8 @@ def _strip(value: str | None) -> str | None:
     return value or None
 
 
-class TelegramAuthIn(BaseModel):
-    initData: str = Field(min_length=1, max_length=8192)
-
-
 class ConfigOut(BaseModel):
     dev: bool
-    botUsername: str | None = None
-    appShortName: str | None = None
     publicUrl: str
     keycloakEnabled: bool = False
     environment: str = "dev"
